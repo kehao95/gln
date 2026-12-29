@@ -22,9 +22,21 @@ def pairs (A B : Multiset α) : ℕ := (A ×ˢ B).countP fun p => p.1 = p.2
 
 variable {A B X Z : Multiset α}
 
+/-- Adding `a` in the left multiset contributes one match per occurrence of `a` on the right. -/
+private theorem pairs_cons_left (a : α) (A B : Multiset α) :
+    pairs (a ::ₘ A) B = B.count a + pairs A B := by
+  simp only [pairs, cons_product, countP_add, countP_map, ← count_eq_card_filter_eq]
+
+/-- The same count for a new occurrence in the right multiset. -/
+private theorem pairs_cons_right (a : α) (A B : Multiset α) :
+    pairs A (a ::ₘ B) = A.count a + pairs A B := by
+  rw [pairs, product_cons, countP_add, countP_map]
+  change (A.filter (fun x => x = a)).card + pairs A B = _
+  rw [show A.filter _ = _ from filter_eq' A a, card_replicate]
+
 theorem pairs_cons (a : α) (A B : Multiset α) : pairs (a ::ₘ A) (a ::ₘ B) = 1 + A.count a + B.count a + pairs A B := by
-  rw [pairs, cons_product, product_cons, countP_add, countP_add, countP_map, countP_map, ← count_eq_card_filter_eq, count_cons_self, show A.filter _ = _ from filter_eq' A a, card_replicate, ← pairs]
-  omega
+  rw [pairs_cons_left, pairs_cons_right, count_cons_self]
+  ac_rfl
 
 theorem pairs_eq_zero : pairs A B = 0 ↔ Disjoint A B := by
   simp only [pairs, countP_eq_zero, disjoint_iff_ne, Prod.forall, mem_product]
